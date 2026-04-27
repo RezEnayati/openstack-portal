@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .dash-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .dash-header h1 { margin-bottom: 0; }
+
+  .conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .conn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .conn-pill.up .conn-dot { background: var(--green); }
+  .conn-pill.up .conn-label { color: var(--green); }
+  .conn-pill.down .conn-dot { background: var(--red); }
+  .conn-pill.down .conn-label { color: var(--red); }
+
+  .conn-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  /* Metrics strip */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+
+  .metric {
+    background: var(--bg-1);
+    padding: 1rem 1.25rem;
+  }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 0.3rem;
+  }
+
+  .metric-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--text-0);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .metric-val small {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--text-3);
+    letter-spacing: 0;
+    margin-left: 0.15rem;
+  }
+
+  /* Form layout */
+  .launch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+  }
+
+  .launch-grid .full { grid-column: 1 / -1; }
+
+  .launch-footer {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    margin-top: 0.25rem;
+  }
+
+  .instance-name {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--text-0);
+    font-size: 0.85rem;
+  }
+
+  .instance-ip {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 700px) {
+    .launch-grid { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr; }
+    .dash-header { flex-direction: column; gap: 0.5rem; }
+  }
+</style>
+
+<div class="dash-header">
+  <h1>Dashboard</h1>
+  {% if cloud_ok %}
+  <span class="conn-pill up">
+    <span class="conn-dot"></span>
+    <span class="conn-label">Connected</span>
+  </span>
+  {% else %}
+  <span class="conn-pill down">
+    <span class="conn-dot"></span>
+    <span class="conn-label">Disconnected</span>
+  </span>
+  {% endif %}
+</div>
+
+{% if not cloud_ok %}
+<div class="err-banner">
+  <strong>OpenStack unreachable</strong> &mdash; verify DevStack is running.<br />
+  <code>{{ err }}</code>
+</div>
+{% endif %}
+
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Instances</div>
+    <div class="metric-val">{{ instances|length }}<small>running</small></div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Quota</div>
+    <div class="metric-val">{{ instances|length }}<small>/ {{ max_instances }}</small></div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Images</div>
+    <div class="metric-val">{{ images|length }}<small>available</small></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Launch instance</h2>
+  <form method="post" action="{{ url_for('launch') }}">
+    <div class="launch-grid">
+      <div class="form-row full">
+        <label>Name</label>
+        <input name="name" placeholder="web-01" required />
+      </div>
+
+      <div class="form-row">
+        <label>Image</label>
+        <select name="image_id" required>
+          {% for id, name in images %}
+          <option value="{{ id }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label>Flavor</label>
+        <select name="flavor_id" required>
+          {% for id, name, vcpus, ram in flavors %}
+          <option value="{{ id }}">{{ name }} &mdash; {{ vcpus }}vCPU / {{ ram }}MB</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row full">
+        <label>Network</label>
+        <select name="network_id" required>
+          {% for id, name in networks %}
+          <option value="{{ id }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="launch-footer">
+        <button type="submit" class="btn btn-primary">Launch</button>
+        <span class="pill">limit {{ max_instances }} / user</span>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Instances</h2>
+  {% if instances %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Status</th>
+          <th>IP</th>
+          <th>ID</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in instances %}
+        <tr>
+          <td><span class="instance-name">{{ s.name }}</span></td>
+          <td>
+            <span class="status {% if s.status == 'ACTIVE' %}status-active{% elif s.status == 'BUILD' %}status-build{% else %}status-error{% endif %}">
+              <span class="status-dot"></span>
+              {{ s.status }}
+            </span>
+          </td>
+          <td>
+            {% for net, addrs in s.addresses.items() %}
+              {% for a in addrs %}<span class="instance-ip">{{ a.addr }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+            {% endfor %}
+          </td>
+          <td><span class="id-tag">{{ s.id[:8] }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('delete', server_id=s.id) }}" class="inline-form">
+              <button class="btn btn-danger" type="submit" onclick="return confirm('Delete this instance?');">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No instances running.</div>
+  {% endif %}
+</div>
+{% endblock %}

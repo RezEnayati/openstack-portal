@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .login-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 88vh;
+  }
+
+  .login-box {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .login-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .login-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: var(--accent);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.72rem;
+    color: #fff;
+  }
+
+  .login-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: var(--text-0);
+    letter-spacing: -0.02em;
+  }
+
+  .login-sub {
+    font-size: 0.85rem;
+    color: var(--text-2);
+    margin-bottom: 1.75rem;
+    line-height: 1.5;
+  }
+
+  .login-input {
+    margin-bottom: 1.1rem;
+  }
+
+  .login-input input {
+    padding: 0.65rem 0.8rem;
+    font-size: 0.9rem;
+    background: var(--bg-1);
+    border-color: var(--border-strong);
+  }
+
+  .login-input input:focus {
+    border-color: var(--accent);
+    background: var(--bg-2);
+  }
+
+  .login-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .login-footer {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-3);
+  }
+</style>
+
+<div class="login-wrap">
+  <div class="login-box">
+    <div class="login-brand">
+      <div class="login-mark">OS</div>
+      <span class="login-title">OpenStack Portal</span>
+    </div>
+    <p class="login-sub">Sign in to manage your cloud infrastructure.</p>
+    <form method="post">
+      <div class="login-input">
+        <label>Username</label>
+        <input name="username" autofocus required placeholder="Enter username" autocomplete="username" />
+      </div>
+      <button type="submit" class="btn btn-primary login-btn">Continue</button>
+    </form>
+    <p class="login-footer">Connected to DevStack</p>
+  </div>
+</div>
+{% endblock %}
